@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoadOps</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+background: #0f0f0f;
+color: #f0ede8;
+font-family: Arial, Helvetica, sans-serif;
+min-height: 100vh;
+font-size: 14px;
+}
+
+/* ── HEADER ── */
+#header {
+background: #181818;
+border-bottom: 3px solid #f5a623;
+padding: 0 20px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+height: 56px;
+position: sticky;
+top: 0;
+z-index: 999;
+}
+#logo {
+font-size: 22px;
+font-weight: 900;
+letter-spacing: 3px;
+color: #f5a623;
+text-transform: uppercase;
+}
+#logo span { color: #f0ede8; }
+#nav { display: flex; gap: 4px; }
+.nav-btn {
+background: transparent;
+border: none;
+border-bottom: 3px solid transparent;
+color: #666;
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+letter-spacing: 1px;
+padding: 8px 16px;
+cursor: pointer;
+text-transform: uppercase;
+transition: color 0.2s;
+margin-bottom: -3px;
+}
+.nav-btn:hover { color: #f0ede8; }
+.nav-btn.active { color: #f5a623; border-bottom-color: #f5a623; }
+#clock-display {
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+color: #f5a623;
+text-align: right;
+}
+
+/* ── VIEWS ── */
+.view { display: none; max-width: 1400px; margin: 0 auto; padding: 20px; }
+.view.active { display: block; }
+
+/* ── STATS ── */
+.stats-row {
+display: grid;
+grid-template-columns: repeat(5, 1fr);
+gap: 12px;
+margin-bottom: 20px;
+}
+.stat-card {
+background: #181818;
+border: 1px solid #2a2a2a;
+border-left: 4px solid #f5a623;
+padding: 14px 16px;
+}
+.stat-card.green { border-left-color: #27c17b; }
+.stat-card.red   { border-left-color: #e84545; }
+.stat-card.blue  { border-left-color: #4a9eff; }
+.stat-label {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 2px;
+color: #666;
+text-transform: uppercase;
+margin-bottom: 6px;
+}
+.stat-value {
+font-size: 28px;
+font-weight: 900;
+line-height: 1;
+color: #f0ede8;
+}
+.stat-value.orange { color: #f5a623; }
+.stat-value.green  { color: #27c17b; }
+.stat-value.red    { color: #e84545; }
+.stat-value.blue   { color: #4a9eff; font-size: 20px; line-height: 1.4; }
+
+/* ── TODAY BANNER ── */
+.today-banner {
+background: #1e1e1e;
+border: 1px solid #2a2a2a;
+border-left: 4px solid #f5a623;
+padding: 12px 16px;
+margin-bottom: 18px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 10px;
+}
+.banner-title {
+font-size: 16px;
+font-weight: 900;
+color: #f5a623;
+margin-bottom: 2px;
+}
+.banner-sub {
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+color: #666;
+}
+
+/* ── TWO COLUMN LAYOUT ── */
+.dashboard-layout {
+display: grid;
+grid-template-columns: 260px 1fr;
+gap: 20px;
+align-items: start;
+}
+
+/* ── PANELS ── */
+.panel {
+background: #181818;
+border: 1px solid #2a2a2a;
+padding: 18px;
+margin-bottom: 16px;
+}
+.panel-title {
+font-size: 13px;
+font-weight: 900;
+letter-spacing: 2px;
+color: #f5a623;
+text-transform: uppercase;
+border-bottom: 1px solid #2a2a2a;
+padding-bottom: 10px;
+margin-bottom: 14px;
+}
+
+/* ── FORM ELEMENTS ── */
+.form-group { margin-bottom: 12px; }
+.form-label {
+display: block;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 1.5px;
+color: #666;
+text-transform: uppercase;
+margin-bottom: 4px;
+}
+input, select, textarea {
+width: 100%;
+background: #0f0f0f;
+border: 1px solid #2a2a2a;
+color: #f0ede8;
+font-family: ‘Courier New’, monospace;
+font-size: 13px;
+padding: 8px 10px;
+outline: none;
+transition: border-color 0.2s;
+-webkit-appearance: none;
+appearance: none;
+resize: vertical;
+}
+input:focus, select:focus, textarea:focus { border-color: #f5a623; }
+select option { background: #181818; color: #f0ede8; }
+
+/* ── BUTTONS ── */
+.btn {
+display: block;
+width: 100%;
+padding: 10px;
+border: none;
+cursor: pointer;
+font-size: 12px;
+font-weight: 900;
+letter-spacing: 2px;
+text-transform: uppercase;
+transition: all 0.2s;
+}
+.btn-primary   { background: #f5a623; color: #000; }
+.btn-primary:hover { background: #ffbc44; }
+.btn-secondary { background: transparent; color: #f5a623; border: 1px solid #f5a623; }
+.btn-secondary:hover { background: #f5a623; color: #000; }
+.btn-danger    { background: transparent; color: #e84545; border: 1px solid #e84545; }
+.btn-danger:hover { background: #e84545; color: #fff; }
+
+/* ── SECTION HEADER ── */
+.section-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 14px;
+flex-wrap: wrap;
+gap: 8px;
+}
+.section-title {
+font-size: 16px;
+font-weight: 900;
+letter-spacing: 2px;
+text-transform: uppercase;
+}
+.filter-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+.filter-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 1px;
+padding: 5px 12px;
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+cursor: pointer;
+text-transform: uppercase;
+transition: all 0.2s;
+}
+.filter-btn:hover { border-color: #f0ede8; color: #f0ede8; }
+.filter-btn.active { background: #f5a623; color: #000; border-color: #f5a623; }
+
+.progress-wrap { background: #2a2a2a; height: 3px; margin-bottom: 16px; overflow: hidden; }
+.progress-fill { height: 100%; background: #27c17b; transition: width 0.4s; }
+
+/* ── TRUCK GRID ── */
+.truck-grid {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+gap: 14px;
+}
+
+/* ── TRUCK CARD ── */
+.truck-card {
+background: #181818;
+border: 1px solid #2a2a2a;
+padding: 16px;
+transition: border-color 0.2s, transform 0.15s;
+}
+.truck-card:hover { border-color: #f5a623; transform: translateY(-1px); }
+.truck-card.complete  { border-color: #27c17b; opacity: 0.75; }
+.truck-card.shortage  { border-color: #e84545; }
+.truck-card.timing    { border-color: #4a9eff; }
+.truck-card.historical { opacity: 0.65; }
+
+.truck-name {
+font-size: 20px;
+font-weight: 900;
+letter-spacing: 1px;
+margin-bottom: 8px;
+text-transform: uppercase;
+}
+
+.status-badge {
+display: inline-block;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 1px;
+padding: 2px 8px;
+text-transform: uppercase;
+margin-bottom: 10px;
+border: 1px solid;
+}
+.badge-pending  { color: #f5a623; border-color: #f5a623; background: rgba(245,166,35,0.1); }
+.badge-complete { color: #27c17b; border-color: #27c17b; background: rgba(39,193,123,0.1); }
+.badge-shortage { color: #e84545; border-color: #e84545; background: rgba(232,69,69,0.1); }
+.badge-timing   { color: #4a9eff; border-color: #4a9eff; background: rgba(74,158,255,0.1); }
+.badge-history  { color: #666;    border-color: #2a2a2a; background: rgba(102,102,102,0.1); }
+
+/* ── TIMER ── */
+.timer-box {
+display: flex;
+align-items: center;
+gap: 10px;
+background: #0f0f0f;
+border: 1px solid #2a2a2a;
+padding: 8px 10px;
+margin-bottom: 12px;
+}
+.timer-clock {
+font-family: ‘Courier New’, monospace;
+font-size: 22px;
+font-weight: 700;
+letter-spacing: 2px;
+color: #444;
+flex: 1;
+}
+.timer-clock.running { color: #4a9eff; }
+.timer-clock.stopped { color: #f0ede8; }
+.timer-clock.done    { color: #27c17b; }
+.timer-final {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+color: #27c17b;
+margin-top: 2px;
+}
+.timer-btns { display: flex; flex-direction: column; gap: 3px; }
+.t-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 4px 10px;
+border: 1px solid;
+cursor: pointer;
+text-transform: uppercase;
+background: transparent;
+white-space: nowrap;
+transition: all 0.15s;
+}
+.t-btn-start { color: #4a9eff; border-color: #4a9eff; }
+.t-btn-start:hover { background: #4a9eff; color: #000; }
+.t-btn-stop  { color: #e84545; border-color: #e84545; }
+.t-btn-stop:hover  { background: #e84545; color: #fff; }
+.t-btn-reset { color: #666; border-color: #2a2a2a; }
+.t-btn-reset:hover { color: #f0ede8; border-color: #f0ede8; }
+
+/* ── DEMAND BREAKDOWN ── */
+.demand-section {
+border-top: 1px solid #2a2a2a;
+padding-top: 8px;
+margin-bottom: 12px;
+}
+.demand-row {
+display: flex;
+justify-content: space-between;
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+padding: 3px 0;
+color: #666;
+border-bottom: 1px solid #1e1e1e;
+}
+.demand-row:last-child { border-bottom: none; }
+.demand-row .dqty { color: #f0ede8; }
+.no-demand {
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+color: #666;
+padding: 8px 0;
+border-top: 1px solid #2a2a2a;
+margin-bottom: 12px;
+}
+
+/* ── CARD ACTIONS ── */
+.card-actions { display: flex; gap: 5px; }
+.card-btn {
+flex: 1;
+padding: 7px 4px;
+border: 1px solid;
+cursor: pointer;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+text-transform: uppercase;
+background: transparent;
+transition: all 0.2s;
+}
+.card-btn-complete { color: #27c17b; border-color: #27c17b; }
+.card-btn-complete:hover { background: #27c17b; color: #000; }
+.card-btn-shortage { color: #e84545; border-color: #e84545; }
+.card-btn-shortage:hover { background: #e84545; color: #fff; }
+.card-btn-remove { flex: 0; padding: 7px 10px; color: #666; border-color: #2a2a2a; }
+.card-btn-remove:hover { color: #e84545; border-color: #e84545; }
+
+.shortage-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a2a2a; }
+.shortage-tag {
+display: inline-block;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 2px 7px;
+margin: 2px 2px 2px 0;
+color: #e84545;
+border: 1px solid rgba(232,69,69,0.3);
+background: rgba(232,69,69,0.08);
+}
+
+.empty-state {
+grid-column: 1 / -1;
+text-align: center;
+padding: 50px 20px;
+color: #666;
+font-family: ‘Courier New’, monospace;
+font-size: 12px;
+border: 1px dashed #2a2a2a;
+}
+.empty-icon { font-size: 40px; display: block; margin-bottom: 10px; }
+
+/* ── DATABASE VIEW ── */
+.db-header {
+display: flex;
+align-items: flex-start;
+justify-content: space-between;
+margin-bottom: 20px;
+flex-wrap: wrap;
+gap: 12px;
+}
+.db-title { font-size: 18px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+.db-sub { font-family: ‘Courier New’, monospace; font-size: 11px; color: #666; margin-top: 4px; }
+.db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+.profile-card { background: #181818; border: 1px solid #2a2a2a; overflow: hidden; }
+.profile-card:hover { border-color: #f5a623; }
+.profile-card-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 12px 16px;
+background: #202020;
+border-bottom: 1px solid #2a2a2a;
+}
+.profile-name { font-size: 16px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.profile-actions { display: flex; gap: 5px; }
+.icon-btn {
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 4px 9px;
+cursor: pointer;
+text-transform: uppercase;
+transition: all 0.2s;
+}
+.icon-btn:hover       { color: #f5a623; border-color: #f5a623; }
+.icon-btn.del:hover   { color: #e84545; border-color: #e84545; }
+
+.day-schedule { padding: 12px 16px; }
+.day-sched-title {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 2px;
+color: #666;
+text-transform: uppercase;
+margin-bottom: 8px;
+}
+.day-row {
+display: grid;
+grid-template-columns: 80px 1fr;
+border-bottom: 1px solid #1e1e1e;
+padding: 5px 0;
+}
+.day-row:last-child { border-bottom: none; }
+.day-name {
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+color: #444;
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.day-name.on { color: #f0ede8; }
+.day-dot { width: 6px; height: 6px; border-radius: 50%; background: #2a2a2a; flex-shrink: 0; }
+.day-dot.on { background: #27c17b; }
+.day-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.day-chip {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 2px 7px;
+background: rgba(245,166,35,0.08);
+border: 1px solid rgba(245,166,35,0.2);
+color: #f5a623;
+}
+.day-off-text { font-family: ‘Courier New’, monospace; font-size: 10px; color: #444; font-style: italic; }
+.profile-meta {
+padding: 8px 16px;
+border-top: 1px solid #2a2a2a;
+background: #202020;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+color: #666;
+}
+
+/* ── HISTORY ── */
+.history-selector {
+display: flex;
+gap: 6px;
+flex-wrap: wrap;
+align-items: center;
+margin-bottom: 18px;
+}
+.hist-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 1px;
+padding: 5px 12px;
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+cursor: pointer;
+text-transform: uppercase;
+transition: all 0.2s;
+}
+.hist-btn.active { background: #f5a623; color: #000; border-color: #f5a623; }
+.hist-btn.is-today { border-color: #4a9eff; color: #4a9eff; }
+.hist-btn.is-today.active { background: #4a9eff; color: #000; }
+
+/* ── MODAL ── */
+.modal-overlay {
+display: none;
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.9);
+z-index: 9999;
+align-items: flex-start;
+justify-content: center;
+padding: 30px 16px;
+overflow-y: auto;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+background: #181818;
+border: 2px solid #f5a623;
+padding: 24px;
+width: 640px;
+max-width: 100%;
+margin: auto;
+}
+.modal-title {
+font-size: 16px;
+font-weight: 900;
+letter-spacing: 2px;
+color: #f5a623;
+text-transform: uppercase;
+margin-bottom: 18px;
+}
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.modal-actions .btn { flex: 1; }
+
+/* ── DAY TABS IN MODAL ── */
+.day-tabs-bar { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 12px; }
+.day-tab-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+letter-spacing: 1px;
+padding: 5px 13px;
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+cursor: pointer;
+text-transform: uppercase;
+transition: all 0.2s;
+position: relative;
+}
+.day-tab-btn.enabled { border-color: #27c17b; color: #27c17b; }
+.day-tab-btn.editing { background: #f5a623; color: #000; border-color: #f5a623; }
+.day-tab-btn .dot-ind {
+position: absolute;
+top: 2px; right: 2px;
+width: 5px; height: 5px;
+border-radius: 50%;
+background: #27c17b;
+}
+
+.day-editor-box {
+background: #0f0f0f;
+border: 1px solid #2a2a2a;
+padding: 14px;
+margin-bottom: 12px;
+}
+.day-editor-top {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 12px;
+}
+.day-editor-label { font-size: 14px; font-weight: 900; color: #f5a623; text-transform: uppercase; }
+.toggle-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 5px 12px;
+border: 1px solid;
+cursor: pointer;
+text-transform: uppercase;
+background: transparent;
+transition: all 0.2s;
+}
+.toggle-enable  { color: #27c17b; border-color: #27c17b; }
+.toggle-enable:hover  { background: #27c17b; color: #000; }
+.toggle-disable { color: #e84545; border-color: #e84545; }
+.toggle-disable:hover { background: #e84545; color: #fff; }
+.day-off-msg { font-family: ‘Courier New’, monospace; font-size: 11px; color: #666; padding: 8px 0; }
+
+.copy-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.copy-label-text { font-family: ‘Courier New’, monospace; font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+.copy-day-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 4px 9px;
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+cursor: pointer;
+text-transform: uppercase;
+transition: all 0.2s;
+}
+.copy-day-btn:hover { color: #f5a623; border-color: #f5a623; }
+
+.demand-editor-rows { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.editor-row { display: flex; gap: 5px; align-items: center; }
+.editor-row input { flex: 1; }
+.editor-row .qty-in { flex: 0 0 75px; }
+.remove-row-btn {
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+padding: 8px 9px;
+cursor: pointer;
+font-size: 12px;
+transition: all 0.2s;
+}
+.remove-row-btn:hover { color: #e84545; border-color: #e84545; }
+.add-item-btn {
+width: 100%;
+padding: 7px;
+background: transparent;
+border: 1px dashed #2a2a2a;
+color: #666;
+cursor: pointer;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+text-transform: uppercase;
+letter-spacing: 1px;
+transition: all 0.2s;
+}
+.add-item-btn:hover { color: #f5a623; border-color: #f5a623; }
+
+.paste-row { display: flex; gap: 6px; align-items: flex-end; margin-top: 10px; }
+.paste-row textarea { flex: 1; font-size: 12px; }
+.paste-apply-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 7px 12px;
+background: transparent;
+border: 1px solid #2a2a2a;
+color: #666;
+cursor: pointer;
+text-transform: uppercase;
+white-space: nowrap;
+transition: all 0.2s;
+align-self: flex-end;
+}
+.paste-apply-btn:hover { color: #f5a623; border-color: #f5a623; }
+.hint-text {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+color: #666;
+padding: 7px 10px;
+background: #181818;
+border: 1px dashed #2a2a2a;
+margin-bottom: 8px;
+line-height: 1.6;
+}
+.hint-text b { color: #f5a623; }
+
+.preview-demand-items { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; }
+.preview-demand-row {
+display: flex;
+justify-content: space-between;
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+padding: 4px 8px;
+background: #0f0f0f;
+border: 1px solid #2a2a2a;
+color: #666;
+}
+.preview-demand-row .pqty { color: #f5a623; }
+
+.shortage-preview-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+
+/* ── FILL RATE ── */
+.fill-bar-wrap {
+background: #2a2a2a;
+height: 6px;
+border-radius: 3px;
+margin: 6px 0 10px 0;
+overflow: hidden;
+}
+.fill-bar { height: 100%; border-radius: 3px; transition: width 0.4s; }
+.fill-label {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+display: flex;
+justify-content: space-between;
+margin-bottom: 2px;
+}
+.fill-label .fl-title { color: #666; text-transform: uppercase; letter-spacing: 1px; }
+.fill-label .fl-pct { font-weight: 700; }
+.fill-100 { color: #27c17b; }
+.fill-warn { color: #f5a623; }
+.fill-bad  { color: #e84545; }
+
+/* ── SHORTAGE PANEL ON CARD ── */
+.shortage-panel { margin-top: 10px; border-top: 1px solid #e8e8e8; padding-top: 10px; }
+.shortage-panel-title {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 1px;
+text-transform: uppercase;
+color: #666;
+margin-bottom: 6px;
+}
+.shortage-item-row {
+display: flex;
+align-items: center;
+gap: 5px;
+padding: 5px 7px;
+margin-bottom: 4px;
+background: rgba(232,69,69,0.06);
+border: 1px solid rgba(232,69,69,0.2);
+flex-wrap: wrap;
+}
+.shortage-item-row.resolved {
+background: rgba(39,193,123,0.06);
+border-color: rgba(39,193,123,0.2);
+opacity: 0.7;
+}
+.si-name { font-family: ‘Courier New’, monospace; font-size: 11px; color: #e84545; flex: 1; min-width: 80px; }
+.si-name.resolved-text { color: #27c17b; text-decoration: line-through; }
+.si-qty  { font-family: ‘Courier New’, monospace; font-size: 11px; color: #666; }
+.si-btns { display: flex; gap: 3px; margin-left: auto; }
+.si-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 9px;
+padding: 3px 7px;
+border: 1px solid;
+cursor: pointer;
+text-transform: uppercase;
+background: transparent;
+transition: all 0.15s;
+white-space: nowrap;
+}
+.si-btn-resolve { color: #27c17b; border-color: #27c17b; }
+.si-btn-resolve:hover { background: #27c17b; color: #000; }
+.si-btn-edit    { color: #4a9eff; border-color: #4a9eff; }
+.si-btn-edit:hover    { background: #4a9eff; color: #000; }
+.si-btn-remove  { color: #e84545; border-color: #e84545; }
+.si-btn-remove:hover  { background: #e84545; color: #fff; }
+.resolved-badge {
+font-family: ‘Courier New’, monospace;
+font-size: 9px;
+color: #27c17b;
+border: 1px solid #27c17b;
+padding: 2px 6px;
+background: rgba(39,193,123,0.1);
+}
+
+/* ── OVERDUE TIMER FLASH ── */
+@keyframes overdueFlash {
+0%,100% { border-color: #e84545; box-shadow: 0 0 0 0 rgba(232,69,69,0); }
+50%      { border-color: #ff6b6b; box-shadow: 0 0 12px 4px rgba(232,69,69,0.4); }
+}
+.truck-card.overdue { animation: overdueFlash 1.6s infinite; }
+.overdue-badge {
+display: inline-block;
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 2px 8px;
+margin-left: 6px;
+color: #e84545;
+border: 1px solid #e84545;
+background: rgba(232,69,69,0.12);
+vertical-align: middle;
+animation: overdueFlash 1.6s infinite;
+}
+
+/* ── REPORT / PATTERNS VIEW ── */
+.report-header {
+display: flex;
+align-items: flex-start;
+justify-content: space-between;
+margin-bottom: 20px;
+flex-wrap: wrap;
+gap: 12px;
+}
+.report-title { font-size: 18px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+.report-sub   { font-family: ‘Courier New’, monospace; font-size: 11px; color: #666; margin-top: 4px; }
+.report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.pattern-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 16px; margin-bottom: 28px; }
+.pattern-card { background: #181818; border: 1px solid #2a2a2a; padding: 16px; }
+.pattern-card-title {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 2px;
+text-transform: uppercase;
+color: #666;
+margin-bottom: 12px;
+border-bottom: 1px solid #2a2a2a;
+padding-bottom: 8px;
+}
+.pattern-item {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 5px 0;
+border-bottom: 1px solid #1e1e1e;
+}
+.pattern-item:last-child { border-bottom: none; }
+.pattern-item-name { font-family: ‘Courier New’, monospace; font-size: 12px; flex: 1; }
+.pattern-item-count {
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+color: #e84545;
+font-weight: 700;
+white-space: nowrap;
+}
+.pattern-bar-wrap { flex: 0 0 80px; background: #2a2a2a; height: 6px; border-radius: 3px; overflow: hidden; }
+.pattern-bar { height: 100%; background: #e84545; border-radius: 3px; }
+
+.daily-report-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.daily-report-table th {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+letter-spacing: 1px;
+text-transform: uppercase;
+color: #666;
+padding: 8px 12px;
+border-bottom: 2px solid #2a2a2a;
+text-align: left;
+background: #181818;
+}
+.daily-report-table td {
+font-family: ‘Courier New’, monospace;
+font-size: 12px;
+padding: 8px 12px;
+border-bottom: 1px solid #1e1e1e;
+vertical-align: top;
+}
+.daily-report-table tr:hover td { background: #1a1a1a; }
+.drt-route { font-weight: 700; color: #f5a623; }
+.drt-ok    { color: #27c17b; }
+.drt-short { color: #e84545; }
+.drt-pct   { font-weight: 700; }
+
+/* Email settings panel */
+.email-settings-box {
+background: #181818;
+border: 1px solid #2a2a2a;
+padding: 16px;
+margin-bottom: 20px;
+}
+.email-tag {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+background: #202020;
+border: 1px solid #2a2a2a;
+font-family: ‘Courier New’, monospace;
+font-size: 11px;
+padding: 3px 8px;
+margin: 3px;
+color: #f0ede8;
+}
+.email-tag button {
+background: none;
+border: none;
+color: #666;
+cursor: pointer;
+font-size: 12px;
+padding: 0 0 0 4px;
+line-height: 1;
+}
+.email-tag button:hover { color: #e84545; }
+.email-add-row { display: flex; gap: 8px; margin-top: 8px; }
+.email-add-row input { flex: 1; }
+.email-add-btn {
+font-family: ‘Courier New’, monospace;
+font-size: 10px;
+padding: 8px 14px;
+background: transparent;
+border: 1px solid #f5a623;
+color: #f5a623;
+cursor: pointer;
+text-transform: uppercase;
+white-space: nowrap;
+transition: all 0.2s;
+}
+.email-add-btn:hover { background: #f5a623; color: #000; }
+.report-time-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.report-time-row label { font-family: ‘Courier New’, monospace; font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0; }
+.report-time-row input[type=time] { width: auto; flex: 0 0 120px; }
+
+@media (max-width: 800px) {
+.dashboard-layout { grid-template-columns: 1fr; }
+.stats-row { grid-template-columns: repeat(2, 1fr); }
+#header { flex-wrap: wrap; height: auto; padding: 8px 16px; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- HEADER -->
+
+<div id="header">
+  <div id="logo">LOAD<span>OPS</span></div>
+  <div id="nav">
+    <button class="nav-btn active" onclick="showView('dashboard', this)">Dashboard</button>
+    <button class="nav-btn" onclick="showView('database', this)">Demand Database</button>
+    <button class="nav-btn" onclick="showView('history', this)">History</button>
+    <button class="nav-btn" onclick="showView('reports', this)">Reports</button>
+  </div>
+  <div id="clock-display"></div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+
+<div class="view active" id="view-dashboard">
+  <div class="stats-row" id="statsRow"></div>
+  <div class="today-banner" id="todayBanner"></div>
+  <div class="dashboard-layout">
+    <div id="sidebar">
+      <div class="panel">
+        <div class="panel-title">Add Truck</div>
+        <div class="form-group">
+          <label class="form-label">Select Profile</label>
+          <select id="truckProfileSelect" onchange="fillFromProfile()">
+            <option value="">-- Manual Entry --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Truck / Route ID</label>
+          <input type="text" id="truckId" placeholder="e.g. TR-104">
+        </div>
+        <div id="previewDemandWrap" style="display:none">
+          <div class="form-label" style="margin-bottom:6px">Today's Demand</div>
+          <div class="preview-demand-items" id="previewDemandItems"></div>
+        </div>
+        <button class="btn btn-primary" onclick="addTruck()">+ Add Truck</button>
+      </div>
+    </div>
+    <div id="main-area">
+      <div class="section-header">
+        <div class="section-title">Today's Trucks</div>
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="pending">Pending</button>
+          <button class="filter-btn" data-filter="complete">Done</button>
+          <button class="filter-btn" data-filter="shortage">Shortage</button>
+        </div>
+      </div>
+      <div class="progress-wrap"><div class="progress-fill" id="progressBar" style="width:0%"></div></div>
+      <div class="truck-grid" id="truckGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DATABASE VIEW -->
+
+<div class="view" id="view-database">
+  <div class="db-header">
+    <div>
+      <div class="db-title">Demand Database</div>
+      <div class="db-sub">Set each route's demand per day of week — edit monthly as needed</div>
+    </div>
+    <button class="btn btn-primary" style="width:auto;padding:10px 20px" onclick="openProfileModal(null)">+ New Route Profile</button>
+  </div>
+  <div class="db-grid" id="dbGrid"></div>
+</div>
+
+<!-- HISTORY VIEW -->
+
+<div class="view" id="view-history">
+  <div class="section-header">
+    <div class="section-title">History</div>
+  </div>
+  <div class="history-selector" id="histSelector"></div>
+  <div id="histSummary" style="font-family:'Courier New',monospace;font-size:11px;color:#666;margin-bottom:14px;"></div>
+  <div class="truck-grid" id="histGrid"></div>
+</div>
+
+<!-- REPORTS VIEW -->
+
+<div class="view" id="view-reports">
+  <div class="report-header">
+    <div>
+      <div class="report-title">Reports &amp; Patterns</div>
+      <div class="report-sub">Shortage patterns across all history &middot; Print or save daily report as PDF</div>
+    </div>
+    <div class="report-actions">
+      <button class="btn btn-primary" style="width:auto;padding:10px 18px" onclick="generatePDF()">&#x1F4C4; Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- Reminder settings -->
+
+  <div class="email-settings-box">
+    <div class="panel-title" style="margin-bottom:10px">Daily Report Reminder</div>
+    <div class="report-time-row">
+      <label>Remind me at:</label>
+      <input type="time" id="reportReminderTime" value="17:00" onchange="saveReportSettings()">
+      <span style="font-family:'Courier New',monospace;font-size:10px;color:#666">— a prompt will appear at this time each day to remind you to save &amp; send the report</span>
+    </div>
+  </div>
+
+  <!-- Report date selector -->
+
+  <div class="section-header" style="margin-bottom:12px">
+    <div class="section-title" style="font-size:14px">Daily Report</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-family:'Courier New',monospace;font-size:10px;color:#666;text-transform:uppercase;letter-spacing:1px">Select day:</span>
+      <div id="reportDaySelector" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+    </div>
+  </div>
+  <div id="dailyReportContent"></div>
+
+  <!-- Shortage patterns -->
+
+  <div class="section-header" style="margin-top:28px;margin-bottom:14px">
+    <div class="section-title" style="font-size:14px">Shortage Patterns <span style="font-size:11px;font-weight:400;color:#666;letter-spacing:0">(all-time)</span></div>
+  </div>
+  <div id="patternContent"></div>
+</div>
+
+<!-- PROFILE MODAL -->
+
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <div class="modal-title" id="profileModalTitle">New Route Profile</div>
+    <input type="hidden" id="editingProfileId">
+    <div class="form-group">
+      <label class="form-label">Route Name</label>
+      <input type="text" id="pName" placeholder="e.g. TR-104 or North Zone">
+    </div>
+    <div style="margin-bottom:10px">
+      <div class="form-label" style="margin-bottom:8px">Click a day to set its demand</div>
+      <div class="day-tabs-bar" id="dayTabsBar"></div>
+      <div class="day-editor-box" id="dayEditorBox"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+      <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHORTAGE MODAL -->
+
+<div class="modal-overlay" id="shortageModal">
+  <div class="modal" style="width:460px">
+    <div class="modal-title" id="shortageModalTitle">Log Shortage</div>
+    <input type="hidden" id="shortageTargetId">
+    <div class="form-group">
+      <label class="form-label">Item Short</label>
+      <select id="shortageItem">
+        <option value="">-- Select Item --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quantity Short</label>
+      <input type="number" id="shortageQty" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <input type="text" id="shortageNotes" placeholder="Reason or detail">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="logShortage()">Log Shortage</button>
+      <button class="btn btn-secondary" onclick="closeShortageModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT SHORTAGE MODAL -->
+
+<div class="modal-overlay" id="editShortageModal">
+  <div class="modal" style="width:400px">
+    <div class="modal-title">Edit Shortage</div>
+    <input type="hidden" id="editShortTruckId">
+    <input type="hidden" id="editShortIndex">
+    <div class="form-group">
+      <label class="form-label">Item</label>
+      <input type="text" id="editShortItem" readonly style="color:#666;cursor:default">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quantity Short</label>
+      <input type="number" id="editShortQty" min="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <input type="text" id="editShortNotes" placeholder="Reason or detail">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveEditShortage()">Save Changes</button>
+      <button class="btn btn-secondary" onclick="closeEditShortageModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var DAYS_S = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+var profiles  = JSON.parse(localStorage.getItem('lo_profiles')  || '[]');
+var dailyLogs = JSON.parse(localStorage.getItem('lo_dailyLogs') || '{}');
+var activeFilter = 'all';
+var liveTimers = {};
+var editingDay = 0;
+var tempSched  = {};
+
+function save() {
+  localStorage.setItem('lo_profiles',  JSON.stringify(profiles));
+  localStorage.setItem('lo_dailyLogs', JSON.stringify(dailyLogs));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function todayKey() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+function todayDOW() { return new Date().getDay(); }
+
+// ── CLOCK ──
+function updateClock() {
+  var n = new Date();
+  document.getElementById('clock-display').textContent =
+    DAYS_S[n.getDay()] + ' ' +
+    n.toLocaleDateString('en-US', {month:'short', day:'numeric'}) +
+    ' ' + n.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+}
+updateClock();
+setInterval(updateClock, 5000);
+
+// ── VIEW SWITCHING ──
+function showView(name, btn) {
+  var views = document.querySelectorAll('.view');
+  for (var i = 0; i < views.length; i++) views[i].classList.remove('active');
+  var navBtns = document.querySelectorAll('.nav-btn');
+  for (var i = 0; i < navBtns.length; i++) navBtns[i].classList.remove('active');
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'dashboard') { initToday(); renderDashboard(); }
+  if (name === 'database')  renderDB();
+  if (name === 'history')   renderHistory();
+  if (name === 'reports')   renderReports();
+}
+
+// ── AUTO-LOAD TODAY ──
+function initToday() {
+  var key = todayKey();
+  if (!dailyLogs[key]) {
+    var dow = todayDOW();
+    var trucks = [];
+    for (var i = 0; i < profiles.length; i++) {
+      var p = profiles[i];
+      var ds = p.schedule && p.schedule[dow];
+      if (ds && ds.enabled) {
+        trucks.push({
+          id: uid(), name: p.name, profileId: p.id,
+          demandItems: JSON.parse(JSON.stringify(ds.items || [])),
+          complete: false, shortages: [],
+          timerElapsed: 0, timerRunning: false, timerStart: null, timerFinal: null
+        });
+      }
+    }
+    dailyLogs[key] = trucks;
+    save();
+  }
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  var key = todayKey();
+  var trucks = dailyLogs[key] || [];
+  var dow = new Date().getDay();
+  var total = trucks.length;
+  var complete = trucks.filter(function(t){ return t.complete; }).length;
+  var pending = total - complete;
+
+  // Banner
+  var compPct = total > 0 ? Math.round(complete / total * 100) : 0;
+  var compColor = compPct === 100 ? '#27c17b' : compPct >= 50 ? '#f5a623' : '#e84545';
+  document.getElementById('todayBanner').innerHTML =
+    '<div><div class="banner-title">' +
+    DAYS[dow] + ', ' + new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) +
+    '</div><div class="banner-sub">' + total + ' trucks scheduled &nbsp;&middot;&nbsp; ' +
+    complete + ' complete &nbsp;&middot;&nbsp; ' + pending + ' pending</div></div>' +
+    '<div style="background:#141414;border:1px solid #2a2a2a;border-left:4px solid ' + compColor + ';padding:10px 20px;text-align:center;min-width:130px">' +
+    '<div style="font-family:Courier New,monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#666;margin-bottom:4px">Day Complete</div>' +
+    '<div style="font-size:36px;font-weight:900;line-height:1;color:' + compColor + '">' + compPct + '%</div>' +
+    '<div style="font-family:Courier New,monospace;font-size:10px;color:#666;margin-top:3px">' + complete + ' / ' + total + ' trucks</div>' +
+    '</div>' +
+    '<div><button class="btn btn-secondary" style="width:auto;padding:6px 14px;font-size:11px" onclick="resyncToday()">&#8635; Re-sync Profiles</button></div>';
+
+  renderStats();
+  populateProfileSelect();
+  renderTrucks();
+}
+
+function resyncToday() {
+  if (!confirm('Add any new profiles scheduled for today? Existing trucks will not be changed.')) return;
+  var key = todayKey();
+  var dow = todayDOW();
+  if (!dailyLogs[key]) dailyLogs[key] = [];
+  for (var i = 0; i < profiles.length; i++) {
+    var p = profiles[i];
+    var ds = p.schedule && p.schedule[dow];
+    if (!ds || !ds.enabled) continue;
+    var already = dailyLogs[key].some(function(t){ return t.profileId === p.id; });
+    if (already) continue;
+    dailyLogs[key].push({
+      id: uid(), name: p.name, profileId: p.id,
+      demandItems: JSON.parse(JSON.stringify(ds.items || [])),
+      complete: false, shortages: [],
+      timerElapsed: 0, timerRunning: false, timerStart: null, timerFinal: null
+    });
+  }
+  save(); renderDashboard();
+}
+
+// ── FILL RATE CALCULATION ──
+function calcFillRate(t) {
+  // Returns { filled, total, pct } based on demand vs shortages
+  if (!t.demandItems || !t.demandItems.length) return null;
+  var totalQty = 0;
+  for (var i = 0; i < t.demandItems.length; i++) totalQty += (t.demandItems[i].qty || 0);
+  if (!totalQty) return null;
+  var shortedQty = 0;
+  if (t.shortages) {
+    for (var j = 0; j < t.shortages.length; j++) {
+      var s = t.shortages[j];
+      if (!s.resolved) shortedQty += (s.qty || 0);
+    }
+  }
+  var filled = Math.max(0, totalQty - shortedQty);
+  var pct = Math.round(filled / totalQty * 100);
+  return { filled: filled, total: totalQty, pct: pct };
+}
+
+function fillColor(pct) {
+  if (pct >= 100) return '#27c17b';
+  if (pct >= 80)  return '#f5a623';
+  return '#e84545';
+}
+
+function fillClass(pct) {
+  if (pct >= 100) return 'fill-100';
+  if (pct >= 80)  return 'fill-warn';
+  return 'fill-bad';
+}
+
+// ── STATS ──
+function renderStats() {
+  var key = todayKey();
+  var trucks = dailyLogs[key] || [];
+  var total = trucks.length;
+  var complete = trucks.filter(function(t){ return t.complete; }).length;
+  var shortage = trucks.filter(function(t){ return t.shortages && t.shortages.some(function(s){ return !s.resolved; }); }).length;
+  var pending = total - complete;
+  var pct = total ? Math.round(complete / total * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  var timed = trucks.filter(function(t){ return t.timerFinal; });
+  var avg = timed.length ? Math.round(timed.reduce(function(a,t){ return a + t.timerFinal; }, 0) / timed.length) : null;
+  // Overall shortage percentage across all trucks that have demand
+  var allFill = 0, allTotal = 0;
+  for (var i = 0; i < trucks.length; i++) {
+    var fr = calcFillRate(trucks[i]);
+    if (fr) { allFill += fr.filled; allTotal += fr.total; }
+  }
+  var overallPct = allTotal ? Math.round(allFill / allTotal * 100) : null;
+  var fillDisp = overallPct !== null
+    ? '<div class="' + fillClass(overallPct) + '" style="font-size:28px;font-weight:900;line-height:1">' + overallPct + '%</div><div style="font-family:Courier New,monospace;font-size:10px;color:#666;margin-top:3px">of demand filled</div>'
+    : '<div style="font-size:28px;font-weight:900;line-height:1;color:#bbb">&mdash;</div>';
+  document.getElementById('statsRow').innerHTML =
+    '<div class="stat-card"><div class="stat-label">Scheduled</div><div class="stat-value orange">' + total + '</div></div>' +
+    '<div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value">' + pending + '</div></div>' +
+    '<div class="stat-card green"><div class="stat-label">Complete</div><div class="stat-value green">' + complete + '</div></div>' +
+    '<div class="stat-card red"><div class="stat-label">Shortages</div><div class="stat-value red">' + shortage + '</div></div>' +
+    '<div class="stat-card blue"><div class="stat-label">Shortage %</div>' + fillDisp + '</div>';
+}
+
+// ── PROFILE SELECT ──
+function populateProfileSelect() {
+  var sel = document.getElementById('truckProfileSelect');
+  var cur = sel.value;
+  var dow = todayDOW();
+  var html = '<option value="">-- Manual Entry --</option>';
+  for (var i = 0; i < profiles.length; i++) {
+    var p = profiles[i];
+    var runs = p.schedule && p.schedule[dow] && p.schedule[dow].enabled;
+    html += '<option value="' + p.id + '">' + p.name + (runs ? ' [Today]' : '') + '</option>';
+  }
+  sel.innerHTML = html;
+  sel.value = cur;
+}
+
+function fillFromProfile() {
+  var id = document.getElementById('truckProfileSelect').value;
+  var p = null;
+  for (var i = 0; i < profiles.length; i++) { if (profiles[i].id === id) { p = profiles[i]; break; } }
+  document.getElementById('truckId').value = p ? p.name : '';
+  var wrap = document.getElementById('previewDemandWrap');
+  if (!p) { wrap.style.display = 'none'; return; }
+  var dow = todayDOW();
+  var ds = p.schedule && p.schedule[dow];
+  var items = ds && ds.enabled ? ds.items : [];
+  if (items && items.length) {
+    var html = '';
+    for (var j = 0; j < items.length; j++) {
+      html += '<div class="preview-demand-row"><span>' + items[j].name + '</span><span class="pqty">' + items[j].qty + '</span></div>';
+    }
+    document.getElementById('previewDemandItems').innerHTML = html;
+    wrap.style.display = 'block';
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
+// ── ADD TRUCK ──
+function addTruck() {
+  var name = document.getElementById('truckId').value.trim();
+  if (!name) { document.getElementById('truckId').focus(); return; }
+  var key = todayKey();
+  var dow = todayDOW();
+  if (!dailyLogs[key]) dailyLogs[key] = [];
+  var profileId = document.getElementById('truckProfileSelect').value;
+  var p = null;
+  for (var i = 0; i < profiles.length; i++) { if (profiles[i].id === profileId) { p = profiles[i]; break; } }
+  var ds = p && p.schedule && p.schedule[dow];
+  var items = ds && ds.enabled ? JSON.parse(JSON.stringify(ds.items || [])) : [];
+  dailyLogs[key].push({
+    id: uid(), name: name, profileId: profileId || null,
+    demandItems: items, complete: false, shortages: [],
+    timerElapsed: 0, timerRunning: false, timerStart: null, timerFinal: null
+  });
+  save(); renderDashboard();
+  document.getElementById('truckId').value = '';
+  document.getElementById('truckProfileSelect').value = '';
+  document.getElementById('previewDemandWrap').style.display = 'none';
+}
+
+// ── GET TRUCK ──
+function getTruck(id) {
+  for (var key in dailyLogs) {
+    var arr = dailyLogs[key];
+    for (var i = 0; i < arr.length; i++) { if (arr[i].id === id) return arr[i]; }
+  }
+  return null;
+}
+
+// ── MARK COMPLETE ──
+function markComplete(id) {
+  var t = getTruck(id); if (!t) return;
+  if (!t.complete) {
+    if (!confirm('Mark "' + t.name + '" as complete?')) return;
+    if (t.timerRunning) stopTimerObj(t);
+  }
+  t.complete = !t.complete;
+  save(); renderDashboard();
+}
+
+// ── REMOVE TRUCK ──
+function removeTruck(id) {
+  if (liveTimers[id]) { clearInterval(liveTimers[id]); delete liveTimers[id]; }
+  var key = todayKey();
+  if (dailyLogs[key]) dailyLogs[key] = dailyLogs[key].filter(function(t){ return t.id !== id; });
+  save(); renderDashboard();
+}
+
+// ── TIMER ──
+function fmt(s) {
+  var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  if (h > 0) return h + ':' + pad(m) + ':' + pad(sec);
+  return pad(m) + ':' + pad(sec);
+}
+function startTimer(id) {
+  var t = getTruck(id); if (!t || t.timerRunning) return;
+  t.timerRunning = true;
+  t.timerStart = Date.now() - t.timerElapsed * 1000;
+  save();
+  liveTimers[id] = setInterval(function() {
+    var elapsed = Math.floor((Date.now() - t.timerStart) / 1000);
+    var el = document.getElementById('timer-' + id);
+    if (el) el.textContent = fmt(elapsed);
+    // Overdue check - add/remove class at 30 min
+    var card = document.getElementById('card-' + id);
+    if (card) {
+      if (elapsed >= 1800 && !t.complete) card.classList.add('overdue');
+      else card.classList.remove('overdue');
+    }
+  }, 500);
+  renderTrucks();
+}
+function stopTimerObj(t) {
+  if (liveTimers[t.id]) { clearInterval(liveTimers[t.id]); delete liveTimers[t.id]; }
+  if (t.timerStart) t.timerElapsed = Math.floor((Date.now() - t.timerStart) / 1000);
+  t.timerRunning = false; t.timerStart = null;
+  if (t.timerFinal === null) t.timerFinal = t.timerElapsed;
+}
+function stopTimer(id) {
+  var t = getTruck(id); if (!t) return;
+  stopTimerObj(t); save(); renderDashboard();
+}
+function resetTimer(id) {
+  var t = getTruck(id); if (!t) return;
+  if (liveTimers[id]) { clearInterval(liveTimers[id]); delete liveTimers[id]; }
+  t.timerElapsed = 0; t.timerRunning = false; t.timerStart = null; t.timerFinal = null;
+  save(); renderTrucks();
+}
+function resumeTimers() {
+  var key = todayKey();
+  var arr = dailyLogs[key] || [];
+  for (var i = 0; i < arr.length; i++) {
+    (function(t) {
+      if (t.timerRunning && t.timerStart) {
+        liveTimers[t.id] = setInterval(function() {
+          var el = document.getElementById('timer-' + t.id);
+          if (el) el.textContent = fmt(Math.floor((Date.now() - t.timerStart) / 1000));
+        }, 500);
+      }
+    })(arr[i]);
+  }
+}
+
+// ── SHORTAGE ──
+function openShortageModal(id) {
+  var t = getTruck(id); if (!t) return;
+  document.getElementById('shortageTargetId').value = id;
+  document.getElementById('shortageQty').value = '';
+  document.getElementById('shortageNotes').value = '';
+  // Build dropdown from truck's demand items
+  var sel = document.getElementById('shortageItem');
+  var opts = '<option value="">-- Select Item --</option>';
+  if (t.demandItems && t.demandItems.length) {
+    for (var i = 0; i < t.demandItems.length; i++) {
+      opts += '<option value="' + t.demandItems[i].name + '">' + t.demandItems[i].name + ' (demand: ' + t.demandItems[i].qty + ')</option>';
+    }
+  }
+  sel.innerHTML = opts;
+  document.getElementById('shortageModal').classList.add('active');
+}
+function logShortage() {
+  var id = document.getElementById('shortageTargetId').value;
+  var item = document.getElementById('shortageItem').value;
+  if (!item) { alert('Please select an item.'); return; }
+  var t = getTruck(id);
+  if (t) {
+    var qty = parseInt(document.getElementById('shortageQty').value) || 0;
+    t.shortages.push({ id: uid(), item: item, qty: qty, notes: document.getElementById('shortageNotes').value.trim(), resolved: false });
+    save(); renderDashboard(); closeShortageModal();
+  }
+}
+function closeShortageModal() { document.getElementById('shortageModal').classList.remove('active'); }
+
+// ── EDIT / RESOLVE / REMOVE SHORTAGE ──
+function openEditShortageModal(truckId, idx) {
+  var t = getTruck(truckId); if (!t) return;
+  var s = t.shortages[idx];
+  document.getElementById('editShortTruckId').value = truckId;
+  document.getElementById('editShortIndex').value = idx;
+  document.getElementById('editShortItem').value = s.item;
+  document.getElementById('editShortQty').value = s.qty || 0;
+  document.getElementById('editShortNotes').value = s.notes || '';
+  document.getElementById('editShortageModal').classList.add('active');
+}
+function saveEditShortage() {
+  var truckId = document.getElementById('editShortTruckId').value;
+  var idx = parseInt(document.getElementById('editShortIndex').value);
+  var t = getTruck(truckId); if (!t) return;
+  t.shortages[idx].qty   = parseInt(document.getElementById('editShortQty').value) || 0;
+  t.shortages[idx].notes = document.getElementById('editShortNotes').value.trim();
+  save(); renderDashboard(); closeEditShortageModal();
+}
+function closeEditShortageModal() { document.getElementById('editShortageModal').classList.remove('active'); }
+
+function resolveShortage(truckId, idx) {
+  var t = getTruck(truckId); if (!t) return;
+  t.shortages[idx].resolved = !t.shortages[idx].resolved;
+  save(); renderDashboard();
+}
+function removeShortage(truckId, idx) {
+  var t = getTruck(truckId); if (!t) return;
+  t.shortages.splice(idx, 1);
+  save(); renderDashboard();
+}
+
+// ── FILTER ──
+function setFilter(f) {
+  activeFilter = f;
+  var btns = document.querySelectorAll('.filter-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.remove('active');
+    if (btns[i].getAttribute('data-filter') === f) btns[i].classList.add('active');
+  }
+  renderTrucks();
+}
+
+function initFilterButtons() {
+  var btns = document.querySelectorAll('.filter-btn');
+  for (var i = 0; i < btns.length; i++) {
+    (function(btn) {
+      btn.addEventListener('click', function() {
+        setFilter(btn.getAttribute('data-filter'));
+      });
+    })(btns[i]);
+  }
+}
+
+// ── RENDER TRUCKS ──
+function renderTrucks() {
+  var key = todayKey();
+  var grid = document.getElementById('truckGrid');
+  var trucks = (dailyLogs[key] || []).slice();
+  if (activeFilter === 'pending')  trucks = trucks.filter(function(t){ return !t.complete; });
+  if (activeFilter === 'complete') trucks = trucks.filter(function(t){ return t.complete; });
+  if (activeFilter === 'shortage') trucks = trucks.filter(function(t){ return t.shortages && t.shortages.length; });
+  if (!trucks.length) {
+    grid.innerHTML = '<div class="empty-state"><span class="empty-icon">&#x1F69B;</span>' + ((dailyLogs[key]||[]).length === 0 ? 'No trucks scheduled today.<br>Add one or check the Demand Database.' : 'No trucks match this filter.') + '</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < trucks.length; i++) {
+    html += buildTruckCard(trucks[i], false);
+  }
+  grid.innerHTML = html;
+}
+
+function buildTruckCard(t, isHistory) {
+  var hasSh = t.shortages && t.shortages.some(function(s){ return !s.resolved; });
+  var isRun = !isHistory && t.timerRunning;
+  var cls = 'truck-card';
+  if (t.complete) cls += ' complete';
+  if (hasSh) cls += ' shortage';
+  if (isRun) cls += ' timing';
+  if (isHistory) cls += ' historical';
+  var elapsedSec = t.timerStart ? Math.floor((Date.now() - t.timerStart)/1000) : t.timerElapsed;
+  if (!isHistory && !t.complete && t.timerRunning && elapsedSec >= 1800) cls += ' overdue';
+
+  var badge = '';
+  if (isHistory) {
+    badge = '<span class="status-badge ' + (t.complete ? 'badge-complete' : 'badge-history') + '">' + (t.complete ? '&#10003; Complete' : 'Incomplete') + '</span>';
+  } else if (t.complete) {
+    badge = '<span class="status-badge badge-complete">&#10003; Complete</span>';
+  } else if (isRun) {
+    badge = '<span class="status-badge badge-timing">&#9201; Loading</span>';
+  } else if (hasSh) {
+    badge = '<span class="status-badge badge-shortage">&#9888; Shortage</span>';
+  } else {
+    badge = '<span class="status-badge badge-pending">&#9679; Pending</span>';
+  }
+
+  var elSec = t.timerStart ? Math.floor((Date.now() - t.timerStart) / 1000) : t.timerElapsed;
+  var clkCls = t.complete ? 'done' : isRun ? 'running' : (elSec > 0 ? 'stopped' : '');
+  var finalNote = (!isRun && t.timerFinal != null) ? '<div class="timer-final">Loaded in ' + fmt(t.timerFinal) + '</div>' : '';
+
+  var timerBtns = '';
+  if (!isHistory) {
+    if (isRun) {
+      timerBtns = '<button class="t-btn t-btn-stop" onclick="stopTimer(\'' + t.id + '\')">Stop</button>';
+    } else if (t.complete) {
+      timerBtns = '<button class="t-btn t-btn-reset" onclick="resetTimer(\'' + t.id + '\')">Reset</button>';
+    } else {
+      timerBtns = '<button class="t-btn t-btn-start" onclick="startTimer(\'' + t.id + '\')">Start</button>';
+      if (elSec > 0) timerBtns += '<button class="t-btn t-btn-reset" onclick="resetTimer(\'' + t.id + '\')">Reset</button>';
+    }
+  }
+
+  var timerHtml = isHistory
+    ? (t.timerFinal ? '<div style="font-family:Courier New,monospace;font-size:11px;color:#27c17b;padding:4px 0 8px">Loaded in ' + fmt(t.timerFinal) + '</div>' : '')
+    : '<div class="timer-box"><div style="flex:1"><div class="timer-clock ' + clkCls + '" id="timer-' + t.id + '">' + fmt(elSec) + '</div>' + finalNote + '</div><div class="timer-btns">' + timerBtns + '</div></div>';
+
+  var demandHtml = '';
+  if (t.demandItems && t.demandItems.length) {
+    demandHtml = '<div class="demand-section">';
+    for (var j = 0; j < t.demandItems.length; j++) {
+      demandHtml += '<div class="demand-row"><span>' + t.demandItems[j].name + '</span><span class="dqty">' + t.demandItems[j].qty + '</span></div>';
+    }
+    demandHtml += '</div>';
+  } else {
+    demandHtml = '<div class="no-demand">No demand items</div>';
+  }
+
+  // Shortage % bar
+  var fillHtml = '';
+  var fr = calcFillRate(t);
+  if (fr) {
+    var barColor = fillColor(fr.pct);
+    var pctClass = fillClass(fr.pct);
+    fillHtml = '<div class="fill-label"><span class="fl-title">Shortage %</span><span class="fl-pct ' + pctClass + '">' + fr.pct + '%</span></div>' +
+      '<div class="fill-bar-wrap"><div class="fill-bar" style="width:' + fr.pct + '%;background:' + barColor + '"></div></div>';
+  }
+
+  var shortHtml = '';
+  if (t.shortages && t.shortages.length) {
+    shortHtml = '<div class="shortage-panel"><div class="shortage-panel-title">Shortages</div>';
+    for (var k = 0; k < t.shortages.length; k++) {
+      var s = t.shortages[k];
+      var rowCls = s.resolved ? 'shortage-item-row resolved' : 'shortage-item-row';
+      var nameCls = s.resolved ? 'si-name resolved-text' : 'si-name';
+      shortHtml += '<div class="' + rowCls + '">' +
+        '<span class="' + nameCls + '">' + s.item + '</span>' +
+        '<span class="si-qty">' + (s.qty ? '-' + s.qty : '') + '</span>' +
+        (s.resolved
+          ? '<span class="resolved-badge">&#10003; Resolved</span>' +
+            '<div class="si-btns"><button class="si-btn si-btn-resolve" onclick="resolveShortage(\'' + t.id + '\',' + k + ')">Unresolve</button>' +
+            '<button class="si-btn si-btn-remove" onclick="removeShortage(\'' + t.id + '\',' + k + ')">Remove</button></div>'
+          : '<div class="si-btns">' +
+            '<button class="si-btn si-btn-resolve" onclick="resolveShortage(\'' + t.id + '\',' + k + ')">&#10003; Resolve</button>' +
+            '<button class="si-btn si-btn-edit" onclick="openEditShortageModal(\'' + t.id + '\',' + k + ')">Edit</button>' +
+            '<button class="si-btn si-btn-remove" onclick="removeShortage(\'' + t.id + '\',' + k + ')">Remove</button></div>'
+        ) +
+        (s.notes ? '<div style="width:100%;font-family:Courier New,monospace;font-size:9px;color:#666;padding-top:2px">' + s.notes + '</div>' : '') +
+        '</div>';
+    }
+    shortHtml += '</div>';
+  }
+
+  var actionsHtml = isHistory ? '' :
+    '<div class="card-actions">' +
+    '<button class="card-btn card-btn-complete" onclick="markComplete(\'' + t.id + '\')">' + (t.complete ? '&#8617; Reopen' : '&#10003; Done') + '</button>' +
+    '<button class="card-btn card-btn-shortage" onclick="openShortageModal(\'' + t.id + '\')">&#9888; Short</button>' +
+    '<button class="card-btn card-btn-remove" onclick="removeTruck(\'' + t.id + '\')">&#10005;</button>' +
+    '</div>';
+
+  var overdueTag = (!isHistory && !t.complete && t.timerRunning && elapsedSec >= 1800)
+    ? '<span class="overdue-badge">&#9888; OVERDUE 30+ MIN</span>' : '';
+  return '<div class="' + cls + '" id="card-' + t.id + '">' +
+    '<div class="truck-name">' + t.name + overdueTag + '</div>' +
+    badge + fillHtml + timerHtml + demandHtml + shortHtml + actionsHtml +
+    '</div>';
+}
+
+// ── DATABASE ──
+function renderDB() {
+  var grid = document.getElementById('dbGrid');
+  if (!profiles.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><span class="empty-icon">&#x1F4CB;</span>No route profiles yet.<br>Create one to define each truck\'s weekly schedule.</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < profiles.length; i++) {
+    var p = profiles[i];
+    var mod = p.lastModified ? new Date(p.lastModified).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'Never';
+    var dayRowsHtml = '';
+    for (var d = 0; d < 7; d++) {
+      var ds = p.schedule && p.schedule[d];
+      var on = ds && ds.enabled;
+      var chipsHtml = '';
+      if (on && ds.items && ds.items.length) {
+        for (var k = 0; k < ds.items.length; k++) {
+          chipsHtml += '<span class="day-chip">' + ds.items[k].name + ' <b>' + ds.items[k].qty + '</b></span>';
+        }
+      } else {
+        chipsHtml = '<span class="day-off-text">' + (on ? 'No items' : 'Off') + '</span>';
+      }
+      dayRowsHtml += '<div class="day-row">' +
+        '<div class="day-name ' + (on ? 'on' : '') + '"><div class="day-dot ' + (on ? 'on' : '') + '"></div>' + DAYS_S[d] + '</div>' +
+        '<div class="day-chips">' + chipsHtml + '</div></div>';
+    }
+    html += '<div class="profile-card">' +
+      '<div class="profile-card-header"><div class="profile-name">' + p.name + '</div>' +
+      '<div class="profile-actions">' +
+      '<button class="icon-btn" onclick="openProfileModal(\'' + p.id + '\')">Edit</button>' +
+      '<button class="icon-btn del" onclick="deleteProfile(\'' + p.id + '\')">Delete</button>' +
+      '</div></div>' +
+      '<div class="day-schedule"><div class="day-sched-title">Weekly Schedule</div>' + dayRowsHtml + '</div>' +
+      '<div class="profile-meta">Last edited: ' + mod + '</div>' +
+      '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function deleteProfile(id) {
+  if (!confirm('Delete this route profile?')) return;
+  profiles = profiles.filter(function(p){ return p.id !== id; });
+  save(); renderDB();
+}
+
+// ── PROFILE MODAL ──
+function openProfileModal(id) {
+  var p = null;
+  for (var i = 0; i < profiles.length; i++) { if (profiles[i].id === id) { p = profiles[i]; break; } }
+  document.getElementById('profileModalTitle').textContent = p ? 'Edit Route Profile' : 'New Route Profile';
+  document.getElementById('editingProfileId').value = p ? p.id : '';
+  document.getElementById('pName').value = p ? p.name : '';
+  tempSched = {};
+  for (var d = 0; d < 7; d++) {
+    var ds = p && p.schedule && p.schedule[d];
+    tempSched[d] = { enabled: ds ? !!ds.enabled : false, items: ds && ds.items ? JSON.parse(JSON.stringify(ds.items)) : [] };
+  }
+  editingDay = todayDOW();
+  renderDayTabs();
+  renderDayEditor();
+  document.getElementById('profileModal').classList.add('active');
+  document.getElementById('pName').focus();
+}
+
+function closeProfileModal() { document.getElementById('profileModal').classList.remove('active'); }
+
+function renderDayTabs() {
+  var html = '';
+  for (var i = 0; i < 7; i++) {
+    var cls = 'day-tab-btn';
+    if (tempSched[i] && tempSched[i].enabled) cls += ' enabled';
+    if (i === editingDay) cls += ' editing';
+    html += '<button class="' + cls + '" onclick="selectDay(' + i + ')">' + DAYS_S[i] +
+      (tempSched[i] && tempSched[i].enabled ? '<span class="dot-ind"></span>' : '') + '</button>';
+  }
+  document.getElementById('dayTabsBar').innerHTML = html;
+}
+
+function selectDay(i) {
+  saveEditorRows();
+  editingDay = i;
+  renderDayTabs();
+  renderDayEditor();
+}
+
+function renderDayEditor() {
+  var ds = tempSched[editingDay];
+  var box = document.getElementById('dayEditorBox');
+  if (!ds.enabled) {
+    box.innerHTML =
+      '<div class="day-editor-top">' +
+      '<div class="day-editor-label">' + DAYS[editingDay] + '</div>' +
+      '<button class="toggle-btn toggle-enable" onclick="toggleDay(' + editingDay + ')">+ Enable This Day</button>' +
+      '</div><div class="day-off-msg">This route does not run on ' + DAYS[editingDay] + 's. Click Enable to add demand.</div>';
+    return;
+  }
+  var copyBtns = '';
+  for (var i = 0; i < 7; i++) {
+    if (i === editingDay || !tempSched[i].enabled || !tempSched[i].items.length) continue;
+    copyBtns += '<button class="copy-day-btn" onclick="copyFromDay(' + i + ')">' + DAYS_S[i] + '</button>';
+  }
+  var rowsHtml = '';
+  var items = ds.items.length ? ds.items : [{name:'',qty:''}];
+  for (var j = 0; j < items.length; j++) {
+    rowsHtml += '<div class="editor-row">' +
+      '<input type="text" class="iname" placeholder="Item name" value="' + (items[j].name || '') + '">' +
+      '<input type="number" class="qty-in iQty" placeholder="Qty" min="1" value="' + (items[j].qty || '') + '">' +
+      '<button class="remove-row-btn" onclick="this.parentElement.remove()">&#10005;</button>' +
+      '</div>';
+  }
+  box.innerHTML =
+    '<div class="day-editor-top">' +
+    '<div class="day-editor-label">' + DAYS[editingDay] + '</div>' +
+    '<button class="toggle-btn toggle-disable" onclick="toggleDay(' + editingDay + ')">&#10005; Disable This Day</button>' +
+    '</div>' +
+    (copyBtns ? '<div class="copy-row"><span class="copy-label-text">Copy from:</span>' + copyBtns + '</div>' : '') +
+    '<div class="hint-text">Enter items and quantities for <b>' + DAYS[editingDay] + 's</b>. Or paste a list below.</div>' +
+    '<div class="demand-editor-rows" id="demandEditorRows">' + rowsHtml + '</div>' +
+    '<button class="add-item-btn" onclick="addEditorRow()">+ Add Item</button>' +
+    '<div class="paste-row">' +
+    '<span class="copy-label-text" style="white-space:nowrap">Or paste:</span>' +
+    '<textarea id="pasteArea" rows="3" placeholder="Pallets, 24&#10;Drums, 8"></textarea>' +
+
+```
+'<button class="paste-apply-btn" onclick="applyPaste()">Load</button>' +
+'</div>';
+```
+
+}
+
+function toggleDay(i) {
+tempSched[i].enabled = !tempSched[i].enabled;
+if (tempSched[i].enabled && !tempSched[i].items.length) tempSched[i].items = [{name:’’,qty:’’}];
+renderDayTabs(); renderDayEditor();
+}
+
+function copyFromDay(from) {
+saveEditorRows();
+tempSched[editingDay].items = JSON.parse(JSON.stringify(tempSched[from].items));
+renderDayEditor();
+}
+
+function addEditorRow(name, qty) {
+var rows = document.getElementById(‘demandEditorRows’);
+if (!rows) return;
+var div = document.createElement(‘div’);
+div.className = ‘editor-row’;
+div.innerHTML = ‘<input type="text" class="iname" placeholder="Item name" value="' + (name || '') + '">’ +
+‘<input type="number" class="qty-in iQty" placeholder="Qty" min="1" value="' + (qty || '') + '">’ +
+‘<button class="remove-row-btn" onclick="this.parentElement.remove()">✕</button>’;
+rows.appendChild(div);
+}
+
+function applyPaste() {
+var ta = document.getElementById(‘pasteArea’); if (!ta) return;
+var lines = ta.value.split(’\n’);
+var parsed = [];
+for (var i = 0; i < lines.length; i++) {
+var line = lines[i].trim(); if (!line) continue;
+var ci = line.lastIndexOf(’,’);
+if (ci > 0) {
+var nm = line.slice(0, ci).trim(), qt = parseInt(line.slice(ci+1).trim());
+if (nm && qt > 0) { parsed.push({name:nm, qty:qt}); continue; }
+}
+var parts = line.split(/\s+/);
+if (parts.length >= 2) {
+var qt2 = parseInt(parts[parts.length-1]);
+if (qt2 > 0) { parsed.push({name: parts.slice(0,-1).join(’ ’), qty: qt2}); continue; }
+}
+}
+if (parsed.length) {
+var rows = document.getElementById(‘demandEditorRows’);
+if (rows) rows.innerHTML = ‘’;
+for (var j = 0; j < parsed.length; j++) addEditorRow(parsed[j].name, parsed[j].qty);
+ta.value = ‘’;
+}
+}
+
+function saveEditorRows() {
+var rows = document.querySelectorAll(’#demandEditorRows .editor-row’);
+if (!rows.length) return;
+var items = [];
+for (var i = 0; i < rows.length; i++) {
+var nm = rows[i].querySelector(’.iname’).value.trim();
+var qt = parseInt(rows[i].querySelector(’.iQty’).value) || 0;
+if (nm && qt > 0) items.push({name: nm, qty: qt});
+}
+tempSched[editingDay].items = items;
+}
+
+function saveProfile() {
+var name = document.getElementById(‘pName’).value.trim(); if (!name) return;
+saveEditorRows();
+var id = document.getElementById(‘editingProfileId’).value;
+var schedule = {};
+for (var d = 0; d < 7; d++) {
+schedule[d] = { enabled: tempSched[d].enabled, items: tempSched[d].items.filter(function(it){ return it.name && it.qty > 0; }) };
+}
+var existing = null;
+for (var i = 0; i < profiles.length; i++) { if (profiles[i].id === id) { existing = profiles[i]; break; } }
+if (existing) {
+existing.name = name; existing.schedule = schedule; existing.lastModified = Date.now();
+} else {
+profiles.push({ id: uid(), name: name, schedule: schedule, created: Date.now(), lastModified: Date.now() });
+}
+save(); renderDB(); populateProfileSelect(); closeProfileModal();
+}
+
+// ── HISTORY ──
+function renderHistory() {
+var keys = Object.keys(dailyLogs).sort().reverse();
+var sel = document.getElementById(‘histSelector’);
+var todayK = todayKey();
+if (!keys.length) {
+sel.innerHTML = ‘’;
+document.getElementById(‘histGrid’).innerHTML = ‘<div class="empty-state"><span class="empty-icon">📅</span>No history yet.</div>’;
+return;
+}
+var html = ‘<span style="font-family:Courier New,monospace;font-size:10px;color:#666;text-transform:uppercase;letter-spacing:1px;">View Day:</span>’;
+for (var i = 0; i < keys.length; i++) {
+var k = keys[i];
+var lbl = k === todayK ? ‘Today’ : (function(key) {
+var parts = key.split(’-’).map(Number);
+var dt = new Date(parts[0], parts[1]-1, parts[2]);
+return dt.toLocaleDateString(‘en-US’, {weekday:‘short’, month:‘short’, day:‘numeric’});
+})(k);
+html += ‘<button class="hist-btn' + (k === todayK ? ' is-today' : '') + (i === 0 ? ' active' : '') + '" onclick="selectHistDay(\'' + k + '\', this)">’ + lbl + ‘</button>’;
+}
+sel.innerHTML = html;
+showHistDay(keys[0]);
+}
+
+function selectHistDay(key, el) {
+var btns = document.querySelectorAll(’.hist-btn’);
+for (var i = 0; i < btns.length; i++) btns[i].classList.remove(‘active’);
+el.classList.add(‘active’);
+showHistDay(key);
+}
+
+function showHistDay(key) {
+var trucks = dailyLogs[key] || [];
+var total = trucks.length;
+var comp = trucks.filter(function(t){ return t.complete; }).length;
+var sh = trucks.filter(function(t){ return t.shortages && t.shortages.length; }).length;
+document.getElementById(‘histSummary’).textContent = total + ’ trucks  |  ’ + comp + ’ complete  |  ’ + sh + ’ with shortages’;
+var grid = document.getElementById(‘histGrid’);
+if (!trucks.length) {
+grid.innerHTML = ‘<div class="empty-state"><span class="empty-icon">📋</span>No trucks for this day.</div>’;
+return;
+}
+var html = ‘’;
+for (var i = 0; i < trucks.length; i++) html += buildTruckCard(trucks[i], true);
+grid.innerHTML = html;
+}
+
+// ── REPORT SETTINGS ──
+var reportSettings = JSON.parse(localStorage.getItem(‘lo_reportSettings’) || ‘{“emails”:[],“reminderTime”:“17:00”}’);
+var reminderFired = {};
+
+function saveReportSettings() {
+reportSettings.reminderTime = document.getElementById(‘reportReminderTime’).value || ‘17:00’;
+localStorage.setItem(‘lo_reportSettings’, JSON.stringify(reportSettings));
+}
+
+function addEmailRecipient() {
+var inp = document.getElementById(‘newEmailInput’);
+var email = inp.value.trim();
+if (!email || !email.includes(’@’)) { alert(‘Please enter a valid email address.’); return; }
+if (reportSettings.emails.indexOf(email) >= 0) { alert(‘Already added.’); return; }
+reportSettings.emails.push(email);
+localStorage.setItem(‘lo_reportSettings’, JSON.stringify(reportSettings));
+inp.value = ‘’;
+renderEmailTags();
+}
+
+function removeEmailRecipient(email) {
+reportSettings.emails = reportSettings.emails.filter(function(e){ return e !== email; });
+localStorage.setItem(‘lo_reportSettings’, JSON.stringify(reportSettings));
+renderEmailTags();
+}
+
+function renderEmailTags() {
+var wrap = document.getElementById(‘emailTagsWrap’); if (!wrap) return;
+if (!reportSettings.emails.length) {
+wrap.innerHTML = ‘<span style="font-family:Courier New,monospace;font-size:11px;color:#666">No recipients added yet.</span>’;
+return;
+}
+var html = ‘’;
+for (var i = 0; i < reportSettings.emails.length; i++) {
+var em = reportSettings.emails[i];
+html += ‘<span class="email-tag">’ + em + ‘<button onclick="removeEmailRecipient(\'' + em + '\')">✕</button></span>’;
+}
+wrap.innerHTML = html;
+}
+
+// ── REPORTS VIEW ──
+var reportViewDay = null;
+
+function renderReports() {
+var timeInput = document.getElementById(‘reportReminderTime’);
+if (timeInput) timeInput.value = reportSettings.reminderTime || ‘17:00’;
+
+// Day selector
+var keys = Object.keys(dailyLogs).sort().reverse();
+var todayK = todayKey();
+var sel = document.getElementById(‘reportDaySelector’);
+if (!keys.length) { sel.innerHTML = ‘<span style="font-family:Courier New,monospace;font-size:11px;color:#666">No data yet.</span>’; return; }
+if (!reportViewDay || keys.indexOf(reportViewDay) < 0) reportViewDay = keys[0];
+var html = ‘’;
+for (var i = 0; i < keys.length; i++) {
+var k = keys[i];
+var lbl = k === todayK ? ‘Today’ : (function(key){
+var pts = key.split(’-’).map(Number);
+return new Date(pts[0],pts[1]-1,pts[2]).toLocaleDateString(‘en-US’,{weekday:‘short’,month:‘short’,day:‘numeric’});
+})(k);
+html += ‘<button class="hist-btn' + (k===todayK?' is-today':'') + (k===reportViewDay?' active':'') + '" onclick="selectReportDay(\'' + k + '\',this)">’ + lbl + ‘</button>’;
+}
+sel.innerHTML = html;
+renderDailyReport(reportViewDay);
+renderPatterns();
+}
+
+function selectReportDay(key, el) {
+reportViewDay = key;
+var btns = document.querySelectorAll(’#reportDaySelector .hist-btn’);
+for (var i=0;i<btns.length;i++) btns[i].classList.remove(‘active’);
+el.classList.add(‘active’);
+renderDailyReport(key);
+}
+
+function renderDailyReport(key) {
+var trucks = dailyLogs[key] || [];
+var wrap = document.getElementById(‘dailyReportContent’);
+if (!trucks.length) { wrap.innerHTML = ‘<div class="empty-state" style="margin:0"><span class="empty-icon">📋</span>No trucks for this day.</div>’; return; }
+var html = ‘<table class="daily-report-table"><thead><tr><th>Route</th><th>Status</th><th>Load Time</th><th>Shortage %</th><th>Shortages</th></tr></thead><tbody>’;
+for (var i=0;i<trucks.length;i++) {
+var t = trucks[i];
+var fr = calcFillRate(t);
+var pctStr = fr ? (’<span class="drt-pct ' + fillClass(fr.pct) + '">’ + fr.pct + ‘%</span>’) : ‘<span style="color:#666">N/A</span>’;
+var shList = ‘’;
+if (t.shortages && t.shortages.length) {
+for (var j=0;j<t.shortages.length;j++) {
+var s=t.shortages[j];
+shList += ‘<span style="display:inline-block;margin:1px 3px 1px 0;font-size:10px;' + (s.resolved?'color:#27c17b;text-decoration:line-through':'color:#e84545') + '">’
++ s.item + (s.qty?’(-’+s.qty+’)’:’’) + ‘</span>’;
+}
+} else {
+shList = ‘<span class="drt-ok">None</span>’;
+}
+html += ‘<tr><td class="drt-route">’ + t.name + ‘</td>’ +
+‘<td>’ + (t.complete ? ‘<span class="drt-ok">✓ Complete</span>’ : ‘<span style="color:#f5a623">Pending</span>’) + ‘</td>’ +
+‘<td>’ + (t.timerFinal ? fmt(t.timerFinal) : ‘<span style="color:#666">—</span>’) + ‘</td>’ +
+‘<td>’ + pctStr + ‘</td>’ +
+‘<td>’ + shList + ‘</td></tr>’;
+}
+// Summary row
+var allFill=0,allTot=0,comp=0;
+for (var i=0;i<trucks.length;i++){var fr2=calcFillRate(trucks[i]);if(fr2){allFill+=fr2.filled;allTot+=fr2.total;}if(trucks[i].complete)comp++;}
+var ovPct = allTot ? Math.round(allFill/allTot*100) : null;
+html += ‘</tbody><tfoot><tr style="background:#202020"><td colspan="3" style="font-family:Courier New,monospace;font-size:11px;color:#666;padding:8px 12px">’
++ trucks.length + ’ routes  ·  ’ + comp + ’ complete</td>’
++ ‘<td style="padding:8px 12px"><span class="drt-pct ' + (ovPct!==null?fillClass(ovPct):'') + '">’ + (ovPct!==null?ovPct+’%’:’—’) + ‘</span></td>’
++ ‘<td></td></tr></tfoot></table>’;
+wrap.innerHTML = html;
+}
+
+// ── SHORTAGE PATTERNS ──
+function renderPatterns() {
+var wrap = document.getElementById(‘patternContent’);
+// Aggregate: item -> {count, totalQty, routes: {routeName: count}}
+var itemMap = {};
+var routeMap = {};
+for (var key in dailyLogs) {
+var trucks = dailyLogs[key];
+for (var i=0;i<trucks.length;i++) {
+var t=trucks[i];
+if (!t.shortages||!t.shortages.length) continue;
+for (var j=0;j<t.shortages.length;j++) {
+var s=t.shortages[j];
+if (!itemMap[s.item]) itemMap[s.item]={count:0,totalQty:0};
+itemMap[s.item].count++;
+itemMap[s.item].totalQty += (s.qty||0);
+var rkey = t.name;
+if (!routeMap[rkey]) routeMap[rkey]={count:0,items:{}};
+routeMap[rkey].count++;
+if (!routeMap[rkey].items[s.item]) routeMap[rkey].items[s.item]=0;
+routeMap[rkey].items[s.item]++;
+}
+}
+}
+var itemKeys = Object.keys(itemMap).sort(function(a,b){return itemMap[b].count-itemMap[a].count;});
+var routeKeys = Object.keys(routeMap).sort(function(a,b){return routeMap[b].count-routeMap[a].count;});
+if (!itemKeys.length) {
+wrap.innerHTML = ‘<div class="empty-state" style="margin:0"><span class="empty-icon">📊</span>No shortage patterns yet.<br>Data will appear here as you log shortages over time.</div>’;
+return;
+}
+var maxItem = itemMap[itemKeys[0]].count;
+var maxRoute = routeKeys.length ? routeMap[routeKeys[0]].count : 1;
+
+// Items most shorted
+var itemHtml = ‘’;
+for (var i=0;i<itemKeys.length;i++) {
+var nm=itemKeys[i], d=itemMap[nm];
+var barW = Math.round(d.count/maxItem*100);
+itemHtml += ‘<div class="pattern-item"><span class="pattern-item-name">’ + nm + ‘</span>’
++ ‘<div class="pattern-bar-wrap"><div class="pattern-bar" style="width:'+barW+'%"></div></div>’
++ ‘<span class="pattern-item-count">’ + d.count + ‘x’ + (d.totalQty?’ (’+d.totalQty+’ units)’:’’) + ‘</span></div>’;
+}
+
+// Routes with most shortages
+var routeHtml = ‘’;
+for (var i=0;i<routeKeys.length&&i<10;i++) {
+var rn=routeKeys[i], rd=routeMap[rn];
+var barW2 = Math.round(rd.count/maxRoute*100);
+var topItem = Object.keys(rd.items).sort(function(a,b){return rd.items[b]-rd.items[a];})[0];
+routeHtml += ‘<div class="pattern-item"><span class="pattern-item-name">’ + rn
++ (topItem?’<span style="font-size:9px;color:#666;display:block">Top: ‘+topItem+’</span>’:’’) + ‘</span>’
++ ‘<div class="pattern-bar-wrap"><div class="pattern-bar" style="width:'+barW2+'%;background:#f5a623"></div></div>’
++ ‘<span class="pattern-item-count" style="color:#f5a623">’ + rd.count + ’ incidents</span></div>’;
+}
+
+wrap.innerHTML = ‘<div class="pattern-grid">’
++ ‘<div class="pattern-card"><div class="pattern-card-title">Most Frequently Shorted Items</div>’ + itemHtml + ‘</div>’
++ ‘<div class="pattern-card"><div class="pattern-card-title">Routes with Most Shortages</div>’ + routeHtml + ‘</div>’
++ ‘</div>’;
+}
+
+// ── BUILD REPORT TEXT ──
+function buildReportText(key) {
+var trucks = dailyLogs[key] || [];
+var pts = key.split(’-’).map(Number);
+var dateStr = new Date(pts[0],pts[1]-1,pts[2]).toLocaleDateString(‘en-US’,{weekday:‘long’,month:‘long’,day:‘numeric’,year:‘numeric’});
+var lines = [‘LoadOps Daily Shortage Report’, dateStr, ‘’];
+var allFill=0,allTot=0,comp=0;
+for (var i=0;i<trucks.length;i++) {
+var t=trucks[i];
+var fr=calcFillRate(t);
+if(fr){allFill+=fr.filled;allTot+=fr.total;}
+if(t.complete)comp++;
+lines.push(‘Route: ’ + t.name + ’  |  ’ + (t.complete?‘Complete’:‘Pending’) + (t.timerFinal?’  |  Load time: ‘+fmt(t.timerFinal):’’));
+if (fr) lines.push(’  Shortage %: ’ + fr.pct + ‘% (’ + fr.filled + ‘/’ + fr.total + ’ units filled)’);
+if (t.shortages&&t.shortages.length) {
+for (var j=0;j<t.shortages.length;j++) {
+var s=t.shortages[j];
+lines.push(’  ’ + (s.resolved?’[RESOLVED] ‘:’[SHORT] ‘) + s.item + (s.qty?’ -’+s.qty+’ units’:’’) + (s.notes?’ | ‘+s.notes:’’));
+}
+} else { lines.push(’  No shortages.’); }
+lines.push(’’);
+}
+var ovPct = allTot ? Math.round(allFill/allTot*100) : null;
+lines.push(‘SUMMARY: ’ + trucks.length + ’ routes | ’ + comp + ’ complete | Overall fill rate: ’ + (ovPct!==null?ovPct+’%’:‘N/A’));
+return lines.join(’\n’);
+}
+
+// ── GENERATE PDF ──
+function generatePDF() {
+var key = reportViewDay || todayKey();
+var trucks = dailyLogs[key] || [];
+var pts = key.split(’-’).map(Number);
+var dateStr = new Date(pts[0],pts[1]-1,pts[2]).toLocaleDateString(‘en-US’,{weekday:‘long’,month:‘long’,day:‘numeric’,year:‘numeric’});
+
+var rows = ‘’;
+var allFill=0,allTot=0,comp=0;
+for (var i=0;i<trucks.length;i++) {
+var t=trucks[i];
+var fr=calcFillRate(t);
+if(fr){allFill+=fr.filled;allTot+=fr.total;}
+if(t.complete) comp++;
+var pctCell = fr ? fr.pct+’%’ : ‘N/A’;
+var shLines = ‘’;
+if (t.shortages&&t.shortages.length) {
+for(var j=0;j<t.shortages.length;j++){
+var s=t.shortages[j];
+var lineStyle = s.resolved ? ‘color:#27c17b;text-decoration:line-through’ : ‘color:#c0392b’;
+shLines+=’<div style="'+lineStyle+';margin:2px 0">’+(s.resolved?’[OK] ‘:’[SHORT] ‘)+s.item+(s.qty?’ -’+s.qty:’’)+(s.notes?’ (’+s.notes+’)’:’’)+’</div>’;
+}
+} else { shLines=’<span style="color:#27c17b">None</span>’; }
+var bg = i%2===0 ? ‘#ffffff’ : ‘#f9f9f9’;
+rows+=’<tr style="background:'+bg+'">’
++’<td style="font-weight:700;color:#d35400">’+t.name+’</td>’
++’<td>’+(t.complete?’<span style="color:#27c17b;font-weight:700">Complete</span>’:’<span style="color:#e67e22">Pending</span>’)+’</td>’
++’<td>’+(t.timerFinal?fmt(t.timerFinal):’—’)+’</td>’
++’<td style="font-weight:700;color:'+(fr?(fr.pct>=100?'#27c17b':fr.pct>=80?'#e67e22':'#c0392b'):'#999')+'">’+pctCell+’</td>’
++’<td>’+shLines+’</td></tr>’;
+}
+var ovPct = allTot ? Math.round(allFill/allTot*100) : null;
+var summaryColor = ovPct!==null?(ovPct>=100?’#27c17b’:ovPct>=80?’#e67e22’:’#c0392b’):’#999’;
+
+var printContent =
+‘<html><head><meta charset="UTF-8">’
++’<style>’
++‘body{font-family:Arial,sans-serif;font-size:13px;color:#111;margin:0;padding:0}’
++‘h1{font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:#d35400;border-bottom:3px solid #d35400;padding-bottom:8px;margin-bottom:4px}’
++’.sub{font-size:11px;color:#777;margin-bottom:20px}’
++‘table{width:100%;border-collapse:collapse;margin-bottom:16px}’
++‘th{background:#222;color:#f5a623;font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:7px 10px;text-align:left}’
++‘td{padding:7px 10px;border-bottom:1px solid #e0e0e0;font-size:12px;vertical-align:top}’
++’.summary{background:#fff8f0;border-left:4px solid #d35400;padding:10px 14px;font-size:12px}’
++’.footer{margin-top:24px;font-size:10px;color:#aaa;border-top:1px solid #eee;padding-top:8px}’
++’@media print{body{margin:0}}’
++’</style></head><body>’
++’<h1>LoadOps Daily Report</h1>’
++’<div class="sub">’+dateStr+’  ·  Generated ‘+new Date().toLocaleTimeString(‘en-US’,{hour:‘2-digit’,minute:‘2-digit’})+’</div>’
++’<table>’
++’<thead><tr><th>Route</th><th>Status</th><th>Load Time</th><th>Shortage %</th><th>Shortages</th></tr></thead>’
++’<tbody>’+rows+’</tbody>’
++’</table>’
++’<div class="summary"><strong>Summary:</strong> ‘+trucks.length+’ routes  |  ‘+comp+’ complete  |  Overall fill rate: <strong style="color:'+summaryColor+'">’+(ovPct!==null?ovPct+’%’:‘N/A’)+’</strong></div>’
++’<div class="footer">LoadOps · ‘+new Date().toLocaleString()+’</div>’
++’</body></html>’;
+
+// Write into a hidden div and use the browser print dialog
+var printDiv = document.getElementById(‘printFrame’);
+if (!printDiv) {
+printDiv = document.createElement(‘div’);
+printDiv.id = ‘printFrame’;
+printDiv.style.display = ‘none’;
+document.body.appendChild(printDiv);
+}
+printDiv.innerHTML = printContent;
+
+// Swap body content temporarily for print
+var origBody = document.body.innerHTML;
+var origTitle = document.title;
+document.title = ‘LoadOps Report - ’ + dateStr;
+document.body.innerHTML = printContent;
+window.print();
+document.body.innerHTML = origBody;
+document.title = origTitle;
+// Re-init after restoring DOM
+initToday();
+renderDashboard();
+resumeTimers();
+initFilterButtons();
+var reportsBtn = document.querySelector(’[onclick*=“reports”]’);
+if (reportsBtn) showView(‘reports’, reportsBtn);
+}
+
+// ── AUTO-REMIND ──
+function checkAutoRemind() {
+var now = new Date();
+var hhmm = pad(now.getHours()) + ‘:’ + pad(now.getMinutes());
+var target = reportSettings.reminderTime || ‘17:00’;
+var todayK = todayKey();
+if (hhmm === target && !reminderFired[todayK]) {
+reminderFired[todayK] = true;
+if (confirm(‘Time to send your daily shortage report! Click OK to go to Reports and send it now, or Cancel to dismiss.’)) {
+var btn = document.querySelector(’.nav-btn:nth-child(4)’);
+if (btn) showView(‘reports’, btn);
+}
+}
+}
+setInterval(checkAutoRemind, 30000);
+
+// ── EVENTS ──
+document.getElementById(‘shortageModal’).addEventListener(‘click’, function(e) { if (e.target === this) closeShortageModal(); });
+document.getElementById(‘editShortageModal’).addEventListener(‘click’, function(e) { if (e.target === this) closeEditShortageModal(); });
+document.getElementById(‘profileModal’).addEventListener(‘click’, function(e) { if (e.target === this) closeProfileModal(); });
+document.getElementById(‘shortageNotes’).addEventListener(‘keydown’, function(e) { if (e.key === ‘Enter’) logShortage(); });
+
+// ── INIT ──
+initToday();
+renderDashboard();
+resumeTimers();
+initFilterButtons();
+</script>
+
+</body>
+</html>
